@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* Paleta: cal, piedra, hormigón y un acento terracota.
+   Tailwind v4: @theme expone los colores como utilidades bg-*, text-*, border-* */
+@theme {
+  --color-cal: #f4f1ec;
+  --color-cal-dark: #e9e4dc;
+  --color-piedra: #d6cfc4;
+  --color-hormigon: #8c877f;
+  --color-grafito: #2b2a27;
+  --color-tinta: #1a1917;
+  --color-terracota: #b5532e;
+  --color-terracota-dark: #96421f;
+  --color-madera: #a07850;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif-display), ui-serif, Georgia, serif;
+
+  --animate-fade-up: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-slow-zoom: slow-zoom 18s ease-out both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slow-zoom {
+    from { transform: scale(1.08); }
+    to { transform: scale(1); }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-cal);
+  color: var(--color-tinta);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-terracota);
+  color: var(--color-cal);
+}
+
+/* Revelado al hacer scroll (lo activa el componente <Reveal />) */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Rejilla tipo papel milimetrado para fondos técnicos */
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgb(26 25 23 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(26 25 23 / 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  * { animation: none !important; }
+}
