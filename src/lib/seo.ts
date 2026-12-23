@@ -6,9 +6,19 @@ export const SITE = {
   baseUrl: 'https://web-arquitecto.vercel.app',
   name: 'Ferrer Arquitectura',
   shortName: 'FERRER',
-  title: 'Ferrer Arquitectura | Estudio de arquitectura en Valencia',
-  description:
-    'Estudio de arquitectura en Valencia. Vivienda unifamiliar, rehabilitación, interiorismo y proyectos comerciales con una arquitectura sobria, luminosa y pensada para durar.',
+  /** Título y descripción para buscadores y redes, por idioma */
+  copy: {
+    es: {
+      title: 'Ferrer Arquitectura | Estudio de arquitectura en Valencia',
+      description:
+        'Estudio de arquitectura en Valencia. Vivienda unifamiliar, rehabilitación, interiorismo y proyectos comerciales con una arquitectura sobria, luminosa y pensada para durar.',
+    },
+    en: {
+      title: 'Ferrer Arquitectura | Architecture studio in Valencia, Spain',
+      description:
+        'Architecture studio in Valencia, Spain. Family houses, refurbishments, interior design and commercial projects: quiet, light-filled architecture built to last.',
+    },
+  },
   keywords: [
     'arquitecto Valencia',
     'estudio de arquitectura',
@@ -18,10 +28,14 @@ export const SITE = {
     'interiorismo',
     'proyecto básico y de ejecución',
     'dirección de obra',
+    'architect Valencia Spain',
+    'architecture studio Valencia',
+    'house design Spain',
+    'refurbishment architect Valencia',
   ],
   author: {
     name: 'Álvaro Ferrer',
-    role: 'Arquitecto colegiado',
+    role: { es: 'Arquitecto colegiado', en: 'Registered architect' },
     email: 'hola@ferrerarquitectura.es',
     phone: '+34 600 000 000',
     address: 'Carrer de la Pau, 00 · 46002 Valencia',
@@ -34,7 +48,6 @@ export const SITE = {
       'https://www.linkedin.com/',
     ],
   },
-  locale: 'es_ES',
 } as const;
 
 /** Construye una URL absoluta a partir de un path relativo. */

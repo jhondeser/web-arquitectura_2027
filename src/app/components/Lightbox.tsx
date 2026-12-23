@@ -3,7 +3,8 @@
 import { useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import type { Project } from '@/app/types/project';
-import { categoryLabels } from '@/app/data/Projects';
+import { useLang } from '@/app/i18n/useLang';
+import { getDict } from '@/app/i18n/dict';
 import ProjectVisual from './ProjectVisual';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
 }
 
 export default function Lightbox({ items, activeIndex, onClose, onChange }: Props) {
+  const lang = useLang();
+  const t = getDict(lang);
   const item = items[activeIndex];
   const total = items.length;
   const hasPrev = activeIndex > 0;
@@ -55,21 +58,21 @@ export default function Lightbox({ items, activeIndex, onClose, onChange }: Prop
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Proyecto: ${item.title}`}
+      aria-label={t.project.open(item.title)}
       className="fixed inset-0 z-[100] flex flex-col bg-tinta/95 backdrop-blur-sm text-cal animate-fade-up"
       onClick={onClose}
     >
       <div className="flex items-center justify-between px-4 sm:px-8 py-5" onClick={(e) => e.stopPropagation()}>
         <div className="min-w-0 flex-1 mr-4">
           <p className="text-[11px] uppercase tracking-[0.25em] text-cal/50 mb-1">
-            {activeIndex + 1} / {total} · {categoryLabels[item.category]}
+            {activeIndex + 1} / {total} · {t.categories[item.category]}
           </p>
           <h2 className="text-xl sm:text-2xl font-light truncate">{item.title}</h2>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={t.gallery.close}
           className="shrink-0 w-10 h-10 border border-cal/20 hover:bg-cal hover:text-tinta transition-colors flex items-center justify-center"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -91,16 +94,16 @@ export default function Lightbox({ items, activeIndex, onClose, onChange }: Prop
         <div className="flex flex-col justify-end gap-6 overflow-y-auto">
           <p className="text-cal/75 leading-relaxed">{item.summary}</p>
           <dl className="grid grid-cols-2 gap-4 text-sm border-t border-cal/15 pt-6">
-            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">Lugar</dt><dd>{item.location}</dd></div>
-            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">Año</dt><dd>{item.year}</dd></div>
-            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">Superficie</dt><dd>{item.area} m²</dd></div>
-            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">Estado</dt><dd>{item.status}</dd></div>
+            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">{t.project.facts.place}</dt><dd>{item.location}</dd></div>
+            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">{t.project.facts.year}</dt><dd>{item.year}</dd></div>
+            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">{t.project.facts.area}</dt><dd>{item.area} m²</dd></div>
+            <div><dt className="text-[10px] uppercase tracking-[0.25em] text-cal/40">{t.project.facts.status}</dt><dd>{t.status[item.status]}</dd></div>
           </dl>
           <Link
-            href={`/proyectos/${item.slug}`}
+            href={`/${lang}/proyectos/${item.slug}`}
             className="self-start text-xs uppercase tracking-[0.2em] border-b border-cal pb-1 hover:text-terracota hover:border-terracota transition-colors"
           >
-            Ver proyecto completo →
+            {t.project.seeFull}
           </Link>
         </div>
       </div>
@@ -109,7 +112,7 @@ export default function Lightbox({ items, activeIndex, onClose, onChange }: Prop
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); goPrev(); }}
-          aria-label="Proyecto anterior"
+          aria-label={t.project.prevProject}
           className={`${arrow} left-2 sm:left-4`}
         >
           ←
@@ -119,7 +122,7 @@ export default function Lightbox({ items, activeIndex, onClose, onChange }: Prop
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); goNext(); }}
-          aria-label="Proyecto siguiente"
+          aria-label={t.project.nextProject}
           className={`${arrow} right-2 sm:right-4 lg:right-[372px]`}
         >
           →

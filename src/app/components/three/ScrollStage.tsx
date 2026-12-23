@@ -2,16 +2,23 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
+import { useLang } from '@/app/i18n/useLang';
+import { getDict } from '@/app/i18n/dict';
 
 // Three.js solo en el cliente (no tiene sentido renderizarlo en el servidor)
 const ChurchScene = dynamic(() => import('./ChurchScene'), {
   ssr: false,
-  loading: () => (
-    <div className="absolute inset-0 flex items-center justify-center">
-      <span className="text-[10px] uppercase tracking-[0.35em] text-cal/40 animate-pulse">Cargando modelo…</span>
-    </div>
-  ),
+  loading: () => <SceneLoading />,
 });
+
+function SceneLoading() {
+  const t = getDict(useLang()).hero;
+  return (
+    <div className="absolute inset-0 flex items-center justify-center">
+      <span className="text-[10px] uppercase tracking-[0.35em] text-cal/40 animate-pulse">{t.loading}</span>
+    </div>
+  );
+}
 
 /**
  * Bloque con el modelo 3D fijo de fondo. Todo lo que va dentro (Hero, Estudio,
@@ -56,8 +63,8 @@ export default function ScrollStage({ children }: { children: React.ReactNode })
 
   return (
     <section ref={stageRef} className="relative bg-tinta text-cal">
-      {/* Capa fija con el modelo. El margen negativo hace que el contenido empiece encima. */}
-      <div className="sticky top-0 h-[100svh] -mb-[100svh] overflow-hidden" aria-hidden="true">
+      {/* Capa fija con el modelo. Se queda pegada arriba mientras dura el bloque y se suelta al terminar. */}
+      <div className="sticky top-0 h-[100svh] overflow-hidden" aria-hidden="true">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,#2b2a27_0%,#1a1917_70%)]" />
         <ChurchScene progress={progress} active={active} />
         {/* Viñeta para que el texto se lea sobre el modelo */}
@@ -69,7 +76,8 @@ export default function ScrollStage({ children }: { children: React.ReactNode })
         </div>
       </div>
 
-      <div className="relative z-10">{children}</div>
+      {/* El margen negativo sube el contenido para que empiece encima de la capa fija */}
+      <div className="relative z-10 -mt-[100svh]">{children}</div>
     </section>
   );
 }

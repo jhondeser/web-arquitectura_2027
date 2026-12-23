@@ -1,21 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import { services } from '@/app/data/Services';
+import { getServices } from '@/app/data/Services';
+import { useLang } from '@/app/i18n/useLang';
+import { getDict } from '@/app/i18n/dict';
 
 export default function Services() {
+  const lang = useLang();
+  const t = getDict(lang).services;
+  const services = getServices(lang);
   const [open, setOpen] = useState<string>(services[0].id);
 
   return (
     <section id="servicios" className="py-24 md:py-32 px-4 bg-cal-dark scroll-mt-16">
       <div className="max-w-7xl mx-auto sm:px-2 lg:px-4 grid lg:grid-cols-12 gap-12">
         <div className="lg:col-span-4">
-          <p className="text-xs uppercase tracking-[0.35em] text-terracota mb-4">04 — Servicios</p>
+          <p className="text-xs uppercase tracking-[0.35em] text-terracota mb-4">{t.label}</p>
           <h2 className="text-4xl md:text-5xl font-light leading-tight">
-            Del primer boceto a la <span className="font-serif italic">entrega de llaves.</span>
+            {t.title} <span className="font-serif italic">{t.titleAccent}</span>
           </h2>
           <p className="mt-6 text-hormigon leading-relaxed max-w-sm">
-            Puedes contratar el proyecto completo o solo la fase que necesites.
+            {t.intro}
           </p>
         </div>
 

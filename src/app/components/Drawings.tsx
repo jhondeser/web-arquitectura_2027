@@ -1,4 +1,8 @@
 import type { Project, ProjectTone } from '@/app/types/project';
+import { defaultLang, type Lang } from '@/app/i18n/config';
+import { getDict, type Dict } from '@/app/i18n/dict';
+
+type DrawingText = Dict['drawings'];
 
 /**
  * Dibujos técnicos generativos (planta, sección, materiales) para rellenar
@@ -52,7 +56,7 @@ const plans: Record<Project['shape'], Rect[]> = {
   ],
 };
 
-function Plan({ shape, tone }: { shape: Project['shape']; tone: ProjectTone }) {
+function Plan({ shape, tone, text }: { shape: Project['shape']; tone: ProjectTone; text: DrawingText }) {
   const t = tones[tone];
   const rooms = plans[shape];
   const minX = Math.min(...rooms.map((r) => r[0]));
@@ -71,7 +75,7 @@ function Plan({ shape, tone }: { shape: Project['shape']; tone: ProjectTone }) {
           <rect x={x} y={y} width={w} height={h} fill={i === 0 ? t.shade : 'none'} opacity={i === 0 ? 0.35 : 1} />
           <rect x={x} y={y} width={w} height={h} fill="none" stroke={INK} strokeWidth="7" />
           <text x={x + w / 2} y={y + h / 2} textAnchor="middle" fontSize="13" letterSpacing="3" fill={INK} fontFamily="sans-serif">
-            {name.toUpperCase()}
+            {(text.rooms[name] ?? name).toUpperCase()}
           </text>
           <text x={x + w / 2} y={y + h / 2 + 18} textAnchor="middle" fontSize="11" fill={t.ground} fontFamily="sans-serif">
             {Math.round((w * h) / 2600)} m²
@@ -99,7 +103,7 @@ function Plan({ shape, tone }: { shape: Project['shape']; tone: ProjectTone }) {
   );
 }
 
-function Section({ shape, tone }: { shape: Project['shape']; tone: ProjectTone }) {
+function Section({ shape, tone, text }: { shape: Project['shape']; tone: ProjectTone; text: DrawingText }) {
   const t = tones[tone];
   const levels = shape === 1 ? 3 : shape === 3 ? 1 : 2;
   const floorH = shape === 2 ? 150 : 110;
@@ -144,18 +148,18 @@ function Section({ shape, tone }: { shape: Project['shape']; tone: ProjectTone }
           </g>
         </g>
       ))}
-      <text x="40" y="60" fontSize="12" letterSpacing="4" fill={INK} fontFamily="sans-serif">SECCIÓN A-A&apos;</text>
+      <text x="40" y="60" fontSize="12" letterSpacing="4" fill={INK} fontFamily="sans-serif">{text.section}</text>
     </>
   );
 }
 
-function Materials({ tone }: { tone: ProjectTone }) {
+function Materials({ tone, text }: { tone: ProjectTone; text: DrawingText }) {
   const t = tones[tone];
   const swatches: { label: string; fill: string; pattern?: 'wood' | 'stone' | 'tile' }[] = [
-    { label: 'Fachada', fill: t.wall },
-    { label: 'Madera', fill: '#a07850', pattern: 'wood' },
-    { label: 'Piedra', fill: '#d6cfc4', pattern: 'stone' },
-    { label: 'Cerámica', fill: t.accent === '#f4f1ec' ? t.shade : t.accent, pattern: 'tile' },
+    { label: text.materials[0], fill: t.wall },
+    { label: text.materials[1], fill: '#a07850', pattern: 'wood' },
+    { label: text.materials[2], fill: '#d6cfc4', pattern: 'stone' },
+    { label: text.materials[3], fill: t.accent === '#f4f1ec' ? t.shade : t.accent, pattern: 'tile' },
   ];
   const pos = [
     [80, 80, 300, 260],
@@ -194,7 +198,7 @@ function Materials({ tone }: { tone: ProjectTone }) {
         );
       })}
       <rect x="80" y="390" width="300" height="130" fill={t.shade} />
-      <text x="96" y="468" fontSize="34" fill={INK} fontFamily="serif" fontStyle="italic">Paleta</text>
+      <text x="96" y="468" fontSize="34" fill={INK} fontFamily="serif" fontStyle="italic">{text.palette}</text>
     </>
   );
 }
@@ -203,11 +207,14 @@ export function Drawing({
   view,
   shape,
   tone,
+  lang = defaultLang,
 }: {
   view: 'planta' | 'seccion' | 'materiales';
   shape: Project['shape'];
   tone: ProjectTone;
+  lang?: Lang;
 }) {
+  const text = getDict(lang).drawings;
   return (
     <svg
       viewBox="0 0 800 600"
@@ -217,9 +224,9 @@ export function Drawing({
       style={{ background: view === 'seccion' ? tones[tone].sky : PAPER }}
       aria-hidden="true"
     >
-      {view === 'planta' && <Plan shape={shape} tone={tone} />}
-      {view === 'seccion' && <Section shape={shape} tone={tone} />}
-      {view === 'materiales' && <Materials tone={tone} />}
+      {view === 'planta' && <Plan shape={shape} tone={tone} text={text} />}
+      {view === 'seccion' && <Section shape={shape} tone={tone} text={text} />}
+      {view === 'materiales' && <Materials tone={tone} text={text} />}
     </svg>
   );
 }

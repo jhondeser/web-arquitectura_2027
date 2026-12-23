@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { SITE } from '@/lib/seo';
+import type { Lang } from '@/app/i18n/config';
+import { getDict } from '@/app/i18n/dict';
 
-export default function Footer() {
+export default function Footer({ lang }: { lang: Lang }) {
+  const t = getDict(lang);
   const year = new Date().getFullYear();
   return (
     <footer className="bg-tinta text-cal/50 border-t border-cal/10 px-4 py-10">
@@ -9,15 +12,19 @@ export default function Footer() {
         <p>
           © {year} {SITE.name}
         </p>
-        <nav className="flex gap-6" aria-label="Pie de página">
-          <Link href="/proyectos" className="hover:text-cal transition-colors">Proyectos</Link>
+        <nav className="flex gap-6" aria-label={t.footer.aria}>
+          <Link href={`/${lang}/proyectos`} className="hover:text-cal transition-colors">
+            {t.nav.projects}
+          </Link>
           {SITE.author.sameAs.map((url) => (
             <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="hover:text-cal transition-colors">
               {url.includes('instagram') ? 'Instagram' : url.includes('linkedin') ? 'LinkedIn' : 'Web'}
             </a>
           ))}
         </nav>
-        <p>{SITE.author.location.city} · España</p>
+        <p>
+          {SITE.author.location.city} · {t.footer.country}
+        </p>
       </div>
     </footer>
   );

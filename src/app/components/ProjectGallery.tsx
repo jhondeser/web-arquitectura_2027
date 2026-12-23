@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { GalleryItem, Project } from '@/app/types/project';
+import type { Lang } from '@/app/i18n/config';
+import { useLang } from '@/app/i18n/useLang';
+import { getDict } from '@/app/i18n/dict';
 import ProjectVisual from './ProjectVisual';
 
 interface Props {
@@ -14,6 +17,7 @@ interface Props {
 function Slide({
   project,
   item,
+  lang,
   sizes,
   priority,
   fit,
@@ -21,6 +25,7 @@ function Slide({
 }: {
   project: Props['project'];
   item: GalleryItem;
+  lang: Lang;
   sizes: string;
   priority?: boolean;
   fit?: 'cover' | 'contain';
@@ -30,6 +35,7 @@ function Slide({
     <ProjectVisual
       project={{ ...project, image: item.src }}
       view={item.view ?? 'alzado'}
+      lang={lang}
       alt={`${project.title} — ${item.caption}`}
       sizes={sizes}
       priority={priority}
@@ -59,6 +65,8 @@ const arrowBtn =
   'w-12 h-12 flex items-center justify-center border border-cal/30 bg-tinta/40 backdrop-blur text-cal hover:bg-cal hover:text-tinta transition-colors';
 
 export default function ProjectGallery({ project, items }: Props) {
+  const lang = useLang();
+  const t = getDict(lang).gallery;
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const thumbsRef = useRef<HTMLDivElement>(null);
@@ -104,7 +112,7 @@ export default function ProjectGallery({ project, items }: Props) {
             className={`absolute inset-0 transition-opacity duration-700 ease-out ${i === index ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
             aria-hidden={i !== index}
           >
-            <Slide project={project} item={item} sizes="(min-width: 1280px) 1200px, 100vw" priority={i === 0} className="w-full h-full" />
+            <Slide lang={lang} project={project} item={item} sizes="(min-width: 1280px) 1200px, 100vw" priority={i === 0} className="w-full h-full" />
           </div>
         ))}
 
@@ -112,15 +120,15 @@ export default function ProjectGallery({ project, items }: Props) {
           type="button"
           onClick={() => setOpen(true)}
           className="absolute inset-0 cursor-zoom-in"
-          aria-label={`Ver "${current.caption}" a pantalla completa`}
+          aria-label={t.fullscreen(current.caption)}
         />
 
         {total > 1 && (
           <>
-            <button type="button" onClick={prev} aria-label="Imagen anterior" className={`${arrowBtn} absolute left-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus:opacity-100`}>
+            <button type="button" onClick={prev} aria-label={t.prev} className={`${arrowBtn} absolute left-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus:opacity-100`}>
               ←
             </button>
-            <button type="button" onClick={next} aria-label="Imagen siguiente" className={`${arrowBtn} absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus:opacity-100`}>
+            <button type="button" onClick={next} aria-label={t.next} className={`${arrowBtn} absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus:opacity-100`}>
               →
             </button>
           </>
@@ -142,13 +150,13 @@ export default function ProjectGallery({ project, items }: Props) {
               key={i}
               type="button"
               onClick={() => setIndex(i)}
-              aria-label={`Ver ${item.caption}`}
+              aria-label={t.view(item.caption)}
               aria-current={i === index}
               className={`relative shrink-0 w-28 md:w-36 aspect-[4/3] overflow-hidden transition-all duration-300 ${
                 i === index ? 'ring-2 ring-terracota ring-offset-2 ring-offset-cal' : 'opacity-55 hover:opacity-100'
               }`}
             >
-              <Slide project={project} item={item} sizes="144px" className="w-full h-full" />
+              <Slide lang={lang} project={project} item={item} sizes="144px" className="w-full h-full" />
             </button>
           ))}
         </div>
@@ -160,7 +168,7 @@ export default function ProjectGallery({ project, items }: Props) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Galería de ${project.title}`}
+          aria-label={t.label(project.title)}
           className="fixed inset-0 z-[100] bg-tinta/95 backdrop-blur-sm flex flex-col text-cal animate-fade-up"
           onClick={() => setOpen(false)}
         >
@@ -174,7 +182,7 @@ export default function ProjectGallery({ project, items }: Props) {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Cerrar"
+              aria-label={t.close}
               className="w-10 h-10 border border-cal/20 hover:bg-cal hover:text-tinta transition-colors"
             >
               ✕
@@ -182,15 +190,15 @@ export default function ProjectGallery({ project, items }: Props) {
           </div>
 
           <div className="flex-1 min-h-0 px-4 sm:px-24 pb-8" onClick={(e) => e.stopPropagation()} {...swipe}>
-            <Slide key={index} project={project} item={current} sizes="100vw" fit="contain" className="w-full h-full animate-fade-up" />
+            <Slide key={index} lang={lang} project={project} item={current} sizes="100vw" fit="contain" className="w-full h-full animate-fade-up" />
           </div>
 
           {total > 1 && (
             <>
-              <button type="button" onClick={(e) => { e.stopPropagation(); prev(); }} aria-label="Imagen anterior" className={`${arrowBtn} absolute left-2 sm:left-6 top-1/2 -translate-y-1/2`}>
+              <button type="button" onClick={(e) => { e.stopPropagation(); prev(); }} aria-label={t.prev} className={`${arrowBtn} absolute left-2 sm:left-6 top-1/2 -translate-y-1/2`}>
                 ←
               </button>
-              <button type="button" onClick={(e) => { e.stopPropagation(); next(); }} aria-label="Imagen siguiente" className={`${arrowBtn} absolute right-2 sm:right-6 top-1/2 -translate-y-1/2`}>
+              <button type="button" onClick={(e) => { e.stopPropagation(); next(); }} aria-label={t.next} className={`${arrowBtn} absolute right-2 sm:right-6 top-1/2 -translate-y-1/2`}>
                 →
               </button>
             </>

@@ -1,51 +1,62 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { projects, getProject, getGallery, categoryLabels } from '@/app/data/Projects';
+import { getProjects, getProject, getProjectSlugs, getGallery } from '@/app/data/Projects';
+import { isLang, locales } from '@/app/i18n/config';
+import { getDict } from '@/app/i18n/dict';
 import ProjectCard from '@/app/components/ProjectCard';
 import ProjectGallery from '@/app/components/ProjectGallery';
 import ModelViewer from '@/app/components/three/ModelViewer';
 import Reveal from '@/app/components/Reveal';
 
-type Params = { params: Promise<{ slug: string }> };
+type Params = { params: Promise<{ lang: string; slug: string }> };
 
+/** Se genera cada proyecto en los dos idiomas (el idioma lo pone el layout de [lang]). */
 export function generateStaticParams() {
-  return projects.map((p) => ({ slug: p.slug }));
+  return getProjectSlugs().map((slug) => ({ slug }));
 }
+export const dynamicParams = false;
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { slug } = await params;
-  const project = getProject(slug);
+  const { lang, slug } = await params;
+  if (!isLang(lang)) return {};
+  const project = getProject(slug, lang);
   if (!project) return {};
   return {
     title: project.title,
     description: project.summary,
-    alternates: { canonical: `/proyectos/${project.slug}` },
+    alternates: {
+      canonical: `/${lang}/proyectos/${project.slug}`,
+      languages: Object.fromEntries(locales.map((l) => [l, `/${l}/proyectos/${project.slug}`])),
+    },
   };
 }
 
 export default async function ProjectPage({ params }: Params) {
-  const { slug } = await params;
-  const project = getProject(slug);
+  const { lang, slug } = await params;
+  if (!isLang(lang)) notFound();
+  const project = getProject(slug, lang);
   if (!project) notFound();
 
-  const gallery = getGallery(project);
+  const t = getDict(lang);
+  const projects = getProjects(lang);
+  const gallery = getGallery(project, lang);
   const index = projects.findIndex((p) => p.slug === project.slug);
   const next = projects[(index + 1) % projects.length];
   const related = projects.filter((p) => p.category === project.category && p.slug !== project.slug).slice(0, 2);
 
   const facts = [
-    { label: 'Tipología', value: categoryLabels[project.category] },
-    { label: 'Ubicación', value: project.location },
-    { label: 'Año', value: String(project.year) },
-    { label: 'Superficie', value: `${project.area} m²` },
-    { label: 'Estado', value: project.status },
+    { label: t.project.facts.type, value: t.categories[project.category] },
+    { label: t.project.facts.location, value: project.location },
+    { label: t.project.facts.year, value: String(project.year) },
+    { label: t.project.facts.area, value: `${project.area} m²` },
+    { label: t.project.facts.status, value: t.status[project.status] },
   ];
 
   const sections = [
-    { id: 'galeria', label: `Galería · ${gallery.length}` },
-    { id: 'memoria', label: 'Memoria' },
-    ...(project.model ? [{ id: 'modelo-3d', label: 'Modelo 3D' }] : []),
+    { id: 'galeria', label: `${t.project.gallery} · ${gallery.length}` },
+    { id: 'memoria', label: t.project.report },
+    ...(project.model ? [{ id: 'modelo-3d', label: t.project.model }] : []),
   ];
 
   return (
@@ -53,15 +64,15 @@ export default async function ProjectPage({ params }: Params) {
       {/* Cabecera */}
       <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Link
-          href="/proyectos"
+          href={`/${lang}/proyectos`}
           className="animate-fade-up inline-block text-xs uppercase tracking-[0.2em] text-hormigon hover:text-terracota transition-colors mb-10"
         >
-          ← Todos los proyectos
+          {t.project.back}
         </Link>
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
           <div>
             <p className="animate-fade-up text-xs uppercase tracking-[0.35em] text-terracota mb-4">
-              {categoryLabels[project.category]} · {project.year}
+              {t.categories[project.category]} · {project.year}
             </p>
             <h1 className="animate-fade-up text-5xl md:text-8xl font-light leading-none" style={{ animationDelay: '80ms' }}>
               {project.title}
@@ -72,7 +83,7 @@ export default async function ProjectPage({ params }: Params) {
           </div>
 
           {/* Índice de la página */}
-          <nav aria-label="Secciones del proyecto" className="animate-fade-up flex flex-wrap gap-2" style={{ animationDelay: '240ms' }}>
+          <nav aria-label={t.project.sections} className="animate-fade-up flex flex-wrap gap-2" style={{ animationDelay: '240ms' }}>
             {sections.map((s) => (
               <a
                 key={s.id}
@@ -125,11 +136,11 @@ export default async function ProjectPage({ params }: Params) {
               <div>
                 <p className="text-xs uppercase tracking-[0.35em] text-terracota mb-4">Modelo 3D</p>
                 <h2 className="text-4xl md:text-5xl font-light">
-                  Recorre el proyecto <span className="font-serif italic text-piedra">en 3D</span>
+                  {t.project.modelTitle} <span className="font-serif italic text-piedra">{t.project.modelTitleAccent}</span>
                 </h2>
               </div>
               <p className="max-w-sm text-cal/60 leading-relaxed">
-                Gira el modelo para entender el volumen desde cualquier punto de vista, como en una maqueta.
+                {t.project.modelIntro}
               </p>
             </Reveal>
             <ModelViewer url={project.model} title={project.title} />
@@ -140,20 +151,20 @@ export default async function ProjectPage({ params }: Params) {
       {related.length > 0 && (
         <section className="bg-cal-dark py-20 px-4">
           <div className="max-w-7xl mx-auto sm:px-2 lg:px-4">
-            <h2 className="text-xs uppercase tracking-[0.35em] text-terracota mb-10">Proyectos relacionados</h2>
+            <h2 className="text-xs uppercase tracking-[0.35em] text-terracota mb-10">{t.project.related}</h2>
             <div className="grid md:grid-cols-2 gap-8">
               {related.map((p) => (
-                <ProjectCard key={p.slug} project={p} />
+                <ProjectCard key={p.slug} project={p} lang={lang} />
               ))}
             </div>
           </div>
         </section>
       )}
 
-      <Link href={`/proyectos/${next.slug}`} className="group block bg-tinta text-cal px-4 py-20 border-t border-cal/10">
+      <Link href={`/${lang}/proyectos/${next.slug}`} className="group block bg-tinta text-cal px-4 py-20 border-t border-cal/10">
         <div className="max-w-7xl mx-auto sm:px-2 lg:px-4 flex items-end justify-between gap-8">
           <div>
-            <p className="text-xs uppercase tracking-[0.35em] text-cal/50 mb-4">Siguiente proyecto</p>
+            <p className="text-xs uppercase tracking-[0.35em] text-cal/50 mb-4">{t.project.next}</p>
             <p className="text-4xl md:text-7xl font-light group-hover:text-terracota transition-colors">{next.title}</p>
           </div>
           <span className="text-4xl md:text-6xl font-light transition-transform duration-500 group-hover:translate-x-3">→</span>

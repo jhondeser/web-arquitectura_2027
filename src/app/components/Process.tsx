@@ -1,14 +1,18 @@
-import { processSteps } from '@/app/data/Services';
+import type { Lang } from '@/app/i18n/config';
+import { getDict } from '@/app/i18n/dict';
+import { getProcessSteps } from '@/app/data/Services';
 import Reveal from './Reveal';
 
-export default function Process() {
+export default function Process({ lang }: { lang: Lang }) {
+  const t = getDict(lang).process;
+  const processSteps = getProcessSteps(lang);
   return (
     <section id="proceso" className="py-24 md:py-32 px-4 blueprint-grid scroll-mt-16">
       <div className="max-w-7xl mx-auto sm:px-2 lg:px-4">
         <Reveal className="max-w-2xl mb-16">
-          <p className="text-xs uppercase tracking-[0.35em] text-terracota mb-4">05 — Proceso</p>
+          <p className="text-xs uppercase tracking-[0.35em] text-terracota mb-4">{t.label}</p>
           <h2 className="text-4xl md:text-5xl font-light">
-            Cómo <span className="font-serif italic">trabajamos</span>
+            {t.title} <span className="font-serif italic">{t.titleAccent}</span>
           </h2>
         </Reveal>
 

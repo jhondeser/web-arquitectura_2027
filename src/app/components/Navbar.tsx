@@ -2,28 +2,43 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { SITE } from '@/lib/seo';
+import { LANG_COOKIE, locales, switchLangPath, type Lang } from '@/app/i18n/config';
+import { useLang } from '@/app/i18n/useLang';
+import { getDict } from '@/app/i18n/dict';
 
 type NavItem =
-  | { name: string; href: string; type: 'page' }
-  | { name: string; href: string; type: 'anchor'; targetId: string };
+  | { name: string; path: string; type: 'page' }
+  | { name: string; type: 'anchor'; targetId: string };
 
-const navItems: NavItem[] = [
-  { name: 'Estudio', href: '/#estudio', type: 'anchor', targetId: 'estudio' },
-  { name: 'Proyectos', href: '/proyectos', type: 'page' },
-  { name: 'Servicios', href: '/#servicios', type: 'anchor', targetId: 'servicios' },
-  { name: 'Proceso', href: '/#proceso', type: 'anchor', targetId: 'proceso' },
-  { name: 'Contacto', href: '/#contacto', type: 'anchor', targetId: 'contacto' },
-];
+/** Recuerda el idioma elegido a mano durante un año (lo lee proxy.ts). */
+function rememberLang(lang: Lang) {
+  document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+}
 
 export default function Navbar() {
+  const lang = useLang();
+  const t = getDict(lang).nav;
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
 
+  const home = `/${lang}`;
+  const isHome = pathname === home;
   // Fuera de la home no hay hero oscuro: la barra va sólida desde el inicio
-  const solid = isScrolled || pathname !== '/' || isOpen;
+  const solid = isScrolled || !isHome || isOpen;
+
+  const navItems: NavItem[] = [
+    { name: t.studio, type: 'anchor', targetId: 'estudio' },
+    { name: t.projects, type: 'page', path: '/proyectos' },
+    { name: t.services, type: 'anchor', targetId: 'servicios' },
+    { name: t.process, type: 'anchor', targetId: 'proceso' },
+    { name: t.contact, type: 'anchor', targetId: 'contacto' },
+  ];
+
+  const hrefFor = (item: NavItem) => (item.type === 'page' ? `${home}${item.path}` : `${home}#${item.targetId}`);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -32,21 +47,21 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Si llegamos a "/" con un hash, hacer scroll cuando el DOM ya está pintado
+  // Si llegamos a la home con un hash, hacer scroll cuando el DOM ya está pintado
   useEffect(() => {
-    if (pathname !== '/') return;
+    if (!isHome) return;
     const hash = window.location.hash.replace('#', '');
     if (!hash) return;
     const id = window.requestAnimationFrame(() => {
       document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
     });
     return () => window.cancelAnimationFrame(id);
-  }, [pathname]);
+  }, [isHome]);
 
   const handleAnchorClick = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
       setIsOpen(false);
-      if (pathname === '/') {
+      if (isHome) {
         e.preventDefault();
         const el = document.getElementById(targetId);
         if (el) {
@@ -55,29 +70,73 @@ export default function Navbar() {
         }
       }
     },
-    [pathname]
+    [isHome]
   );
 
-  const isActive = (item: NavItem) => item.type === 'page' && pathname.startsWith(item.href);
+  const onItemClick = (e: React.MouseEvent<HTMLAnchorElement>, item: NavItem) =>
+    item.type === 'anchor' ? handleAnchorClick(e, item.targetId) : setIsOpen(false);
+
+  const isActive = (item: NavItem) => item.type === 'page' && pathname.startsWith(`${home}${item.path}`);
+
+  // Selector de idioma: misma página y misma sección (#servicios…) en el otro idioma
+  const switchLang = (e: React.MouseEvent<HTMLAnchorElement>, l: Lang) => {
+    e.preventDefault();
+    setIsOpen(false);
+    rememberLang(l);
+    router.push(`${switchLangPath(pathname, l)}${window.location.hash}`, { scroll: false });
+  };
+
+  const langSwitch = (className = '') => (
+    <div
+      role="group"
+      aria-label={t.language}
+      className={`flex items-center border text-[11px] tracking-[0.15em] transition-colors duration-500 ${
+        solid ? 'border-tinta/25' : 'border-cal/40'
+      } ${className}`}
+    >
+      {locales.map((l) =>
+        l === lang ? (
+          <span
+            key={l}
+            aria-current="true"
+            className={`px-2.5 py-1.5 transition-colors duration-500 ${solid ? 'bg-tinta text-cal' : 'bg-cal text-tinta'}`}
+          >
+            {l.toUpperCase()}
+          </span>
+        ) : (
+          <Link
+            key={l}
+            href={switchLangPath(pathname, l)}
+            onClick={(e) => switchLang(e, l)}
+            hrefLang={l}
+            lang={l}
+            aria-label={getDict(l).nav.switchTo}
+            scroll={false}
+            className={`px-2.5 py-1.5 transition-colors ${
+              solid ? 'text-grafito/60 hover:text-tinta hover:bg-tinta/5' : 'text-cal/70 hover:text-cal hover:bg-cal/10'
+            }`}
+          >
+            {l.toUpperCase()}
+          </Link>
+        )
+      )}
+    </div>
+  );
 
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        solid
-          ? 'bg-cal/90 backdrop-blur-lg border-b border-tinta/10 py-3'
-          : 'bg-transparent py-6'
+        solid ? 'bg-cal/90 backdrop-blur-lg border-b border-tinta/10 py-3' : 'bg-transparent py-6'
       }`}
-      aria-label="Principal"
+      aria-label={t.main}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center">
           {/* Logo */}
           <Link
-            href="/"
-            aria-label={`${SITE.name} - Inicio`}
-            className={`flex items-center gap-3 transition-colors duration-500 ${
-              solid ? 'text-tinta' : 'text-cal'
-            }`}
+            href={home}
+            aria-label={`${SITE.name} - ${t.home}`}
+            className={`flex items-center gap-3 transition-colors duration-500 ${solid ? 'text-tinta' : 'text-cal'}`}
             onClick={() => setIsOpen(false)}
           >
             <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -89,16 +148,12 @@ export default function Navbar() {
           </Link>
 
           {/* Menú escritorio */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden lg:flex items-center gap-7">
             {navItems.map((item) => (
               <Link
                 key={item.name}
-                href={item.href}
-                onClick={
-                  item.type === 'anchor'
-                    ? (e) => handleAnchorClick(e, item.targetId)
-                    : () => setIsOpen(false)
-                }
+                href={hrefFor(item)}
+                onClick={(e) => onItemClick(e, item)}
                 className={`relative py-2 text-xs font-medium uppercase tracking-[0.2em] transition-colors duration-300 group ${
                   solid ? 'text-grafito hover:text-terracota' : 'text-cal/90 hover:text-cal'
                 } ${isActive(item) ? '!text-terracota' : ''}`}
@@ -112,7 +167,7 @@ export default function Navbar() {
               </Link>
             ))}
             <Link
-              href="/#contacto"
+              href={`${home}#contacto`}
               onClick={(e) => handleAnchorClick(e, 'contacto')}
               className={`px-5 py-2.5 text-xs font-medium uppercase tracking-[0.2em] border transition-all duration-300 ${
                 solid
@@ -120,33 +175,37 @@ export default function Navbar() {
                   : 'border-cal/70 text-cal hover:bg-cal hover:text-tinta'
               }`}
             >
-              Pedir cita
+              {t.book}
             </Link>
+            {langSwitch()}
           </div>
 
-          {/* Botón menú móvil */}
-          <button
-            type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={isOpen}
-            aria-controls="mobile-menu"
-            className={`md:hidden p-2 transition-colors duration-300 ${solid ? 'text-tinta' : 'text-cal'}`}
-          >
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-              {isOpen ? (
-                <path strokeLinecap="square" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="square" strokeWidth={1.5} d="M4 8h16M4 16h16" />
-              )}
-            </svg>
-          </button>
+          {/* Móvil: idioma siempre visible + botón de menú */}
+          <div className="lg:hidden flex items-center gap-3">
+            {langSwitch()}
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? t.closeMenu : t.openMenu}
+              aria-expanded={isOpen}
+              aria-controls="mobile-menu"
+              className={`p-2 transition-colors duration-300 ${solid ? 'text-tinta' : 'text-cal'}`}
+            >
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                {isOpen ? (
+                  <path strokeLinecap="square" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="square" strokeWidth={1.5} d="M4 8h16M4 16h16" />
+                )}
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Menú móvil */}
         <div
           id="mobile-menu"
-          className={`md:hidden overflow-hidden transition-all duration-500 ${
+          className={`lg:hidden overflow-hidden transition-all duration-500 ${
             isOpen ? 'max-h-96 opacity-100 mt-4' : 'max-h-0 opacity-0'
           }`}
         >
@@ -154,12 +213,8 @@ export default function Navbar() {
             {navItems.map((item) => (
               <Link
                 key={item.name}
-                href={item.href}
-                onClick={
-                  item.type === 'anchor'
-                    ? (e) => handleAnchorClick(e, item.targetId)
-                    : () => setIsOpen(false)
-                }
+                href={hrefFor(item)}
+                onClick={(e) => onItemClick(e, item)}
                 className="py-3 text-sm uppercase tracking-[0.2em] text-grafito hover:text-terracota transition-colors"
               >
                 {item.name}

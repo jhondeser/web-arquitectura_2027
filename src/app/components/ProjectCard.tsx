@@ -1,32 +1,34 @@
 import Link from 'next/link';
 import type { Project } from '@/app/types/project';
-import { categoryLabels } from '@/app/data/Projects';
+import type { Lang } from '@/app/i18n/config';
+import { getDict } from '@/app/i18n/dict';
 import ProjectVisual from './ProjectVisual';
 
 interface Props {
   project: Project;
+  lang: Lang;
   aspect?: string;
   onOpen?: () => void;
 }
 
-export default function ProjectCard({ project, aspect = 'aspect-[4/3]', onOpen }: Props) {
+export default function ProjectCard({ project, lang, aspect = 'aspect-[4/3]', onOpen }: Props) {
+  const t = getDict(lang);
   const body = (
     <>
       <div className={`relative ${aspect} overflow-hidden bg-cal-dark`}>
-        <ProjectVisual
-          project={project}
-          className="absolute inset-0 transition-transform duration-[1.2s] ease-out group-hover:scale-[1.04]"
-        />
+        <div className="absolute inset-0 transition-transform duration-[1.2s] ease-out group-hover:scale-[1.04]">
+          <ProjectVisual project={project} lang={lang} className="w-full h-full" />
+        </div>
         <div className="absolute inset-0 bg-tinta/0 group-hover:bg-tinta/10 transition-colors duration-500" />
         <span className="absolute top-4 left-4 bg-cal/90 backdrop-blur px-3 py-1 text-[10px] uppercase tracking-[0.2em]">
-          {categoryLabels[project.category]}
+          {t.categories[project.category]}
         </span>
         <div className="absolute top-4 right-4 flex gap-2">
           {project.model && (
             <span className="bg-tinta text-cal px-3 py-1 text-[10px] uppercase tracking-[0.2em]">◆ 3D</span>
           )}
           {project.status !== 'Construido' && (
-            <span className="bg-terracota text-cal px-3 py-1 text-[10px] uppercase tracking-[0.2em]">{project.status}</span>
+            <span className="bg-terracota text-cal px-3 py-1 text-[10px] uppercase tracking-[0.2em]">{t.status[project.status]}</span>
           )}
         </div>
       </div>
@@ -51,7 +53,7 @@ export default function ProjectCard({ project, aspect = 'aspect-[4/3]', onOpen }
   }
 
   return (
-    <Link href={`/proyectos/${project.slug}`} className="group block">
+    <Link href={`/${lang}/proyectos/${project.slug}`} className="group block">
       {body}
     </Link>
   );

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import type { DrawingView, Project, ProjectTone } from '@/app/types/project';
 import { Drawing, tones } from './Drawings';
+import type { Lang } from '@/app/i18n/config';
 
 /**
  * Muestra la foto del proyecto si existe; si no, dibuja un alzado
@@ -113,6 +114,8 @@ interface Props {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  /** Idioma de los textos de los dibujos (planta, sección, materiales). */
+  lang?: Lang;
   /** 'contain' para ver la foto completa (p. ej. en pantalla completa). */
   fit?: 'cover' | 'contain';
 }
@@ -125,6 +128,7 @@ export default function ProjectVisual({
   sizes = '(min-width: 768px) 50vw, 100vw',
   priority,
   fit = 'cover',
+  lang,
 }: Props) {
   return (
     <div className={`relative overflow-hidden ${className}`}>
@@ -140,7 +144,7 @@ export default function ProjectVisual({
       ) : view === 'alzado' ? (
         <Elevation shape={project.shape} tone={project.tone} />
       ) : (
-        <Drawing view={view} shape={project.shape} tone={project.tone} />
+        <Drawing view={view} shape={project.shape} tone={project.tone} lang={lang} />
       )}
     </div>
   );
